@@ -1,0 +1,220 @@
+% MATH 3710 -- Project 2 report template.  Compile with pdfLaTeX (Overleaf: default settings).
+% WHAT YOU EDIT:  (1) the header lines below (name, ID);  (2) every gray paragraph written with the
+% command named "to do" -- replace it by your own sentences;  (3) nothing else.
+% Numbers come from answers.tex and figures from the PNG files written by your program (folder report/);
+% upload them next to this file.
+\documentclass[11pt]{article}
+\usepackage{math3710}
+
+\studentname{Wendy Wang}
+\studentid{3217724}
+\projectdigits{5--9}
+\codelanguage{MATLAB}
+\projecttitle{Project 2}
+
+\loadanswers                   % reads answers.tex written by run_project2.m
+
+\begin{document}
+\reporttitle
+
+\section*{The question}
+The data are those of Project 1: each image is an $8\times 8$ picture of a handwritten digit, stored as a row of $64$
+numbers in $[0,1]$. In Project 1 the digits \thedigits\ were recognized by a linear model. Here they are recognized by a
+neural network with one hidden layer (Lecture 19): we compute its output (Lecture 20), compute the gradient of the loss
+by backpropagation and check it (Lectures 21--22), and train the network by gradient descent with three step sizes.
+The question: \emph{what does it take to train a small network, and does it recognize these digits better than the linear
+model?}
+
+% ======================================================================================= Q1
+\section{The data and the linear model (Q1)}
+Training set: the first \ansref{Q1.ctr1} images of each digit in the UCI training file; validation set: the remaining images of these
+digits in that file; test set: the UCI test file, written by $13$ other people. All sets are centered with the training
+mean image; below, $X$ denotes a matrix of centered images, one image per row.
+
+\begin{center}
+\begin{tabular}{lccccc c}
+\toprule
+digit & \ansref{Q1.d1} & \ansref{Q1.d2} & \ansref{Q1.d3} & \ansref{Q1.d4} & \ansref{Q1.d5} & total\\
+\midrule
+training   & \ansref{Q1.ctr1}  & \ansref{Q1.ctr2}  & \ansref{Q1.ctr3}  & \ansref{Q1.ctr4}  & \ansref{Q1.ctr5}  & \ansref{Q1.ntr}\\
+validation & \ansref{Q1.cval1} & \ansref{Q1.cval2} & \ansref{Q1.cval3} & \ansref{Q1.cval4} & \ansref{Q1.cval5} & \ansref{Q1.nval}\\
+test       & \ansref{Q1.cte1}  & \ansref{Q1.cte2}  & \ansref{Q1.cte3}  & \ansref{Q1.cte4}  & \ansref{Q1.cte5}  & \ansref{Q1.nte}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}\figslot{fig_Q1_samples.png}{0.66}\\
+\small Figure 1. Top: the first training image of each digit. Bottom: the mean image of each digit.\end{center}
+
+The linear model of Project 1 (least squares on $A=[\mathbf 1\ \ X]$, $W=A_{\mathrm{tr}}^{+}Y$, Lecture 12) makes
+\ansbox{Q1.lin_errtr} training, \ansbox{Q1.lin_errval} validation and \ansbox{Q1.lin_errte} test errors
+(\ansref{Q1.lin_pctte}\,\% of the test images). This is the result to compare with.
+
+The training set is used to train the network by updating its weights and biases through gradient descent, and the validation set is used to choose the better trained networks, and the test set is used to only report the final performance but without taking part in either. linear model computed on the same split for comparing two models fairly. 
+
+
+
+
+% ======================================================================================= Q2
+\section{The network and one forward pass (Q2)}
+The network has $n=\ansref{Q2.n}$ inputs, one hidden layer of $N=\ansref{Q2.N}$ neurons with the activation
+$g(z)=\max(z,0)$ (ReLU) and $K=\ansref{Q2.K}$ outputs, one score per digit (Definition 19.5):
+\[F(\mathbf x)=W_2\,g(W_1\mathbf x+\mathbf b_1)+\mathbf b_2,\qquad W_1\ \text{is}\ N\times n,\quad W_2\ \text{is}\ K\times N .\]
+For a matrix $X$ of $m$ images the same computation, row by row, is
+$Z_1=XW_1^{\mathsf T}+\mathbf 1\mathbf b_1^{\mathsf T}$, $H=g(Z_1)$, $S=HW_2^{\mathsf T}+\mathbf 1\mathbf b_2^{\mathsf T}$.
+The scores in a row of $S$ become probabilities by the softmax, $p_j=e^{s_j}/\sum_l e^{s_l}$; the loss of one image is
+$-\ln p_c$, where $c$ is its true class, and the loss $L$ of a set of images is the mean of their losses (cross-entropy,
+Definition 19.6). The network has \ansbox{Q2.nparams} weights; they start from fixed values that are the same for everybody.
+
+With the starting weights, the first training image (a \ansref{Q2.true1}) switches on \ansbox{Q2.active1} of the
+$\ansref{Q2.N}$ hidden neurons and gets
+\begin{center}
+\begin{tabular}{lccccc}
+\toprule
+digit & \ansref{Q1.d1} & \ansref{Q1.d2} & \ansref{Q1.d3} & \ansref{Q1.d4} & \ansref{Q1.d5}\\
+\midrule
+score $s_j$       & \ansref{Q2.s1} & \ansref{Q2.s2} & \ansref{Q2.s3} & \ansref{Q2.s4} & \ansref{Q2.s5}\\
+probability $p_j$ & \ansref{Q2.p1} & \ansref{Q2.p2} & \ansref{Q2.p3} & \ansref{Q2.p4} & \ansref{Q2.p5}\\
+\bottomrule
+\end{tabular}
+\end{center}
+so the network predicts the digit \ansbox{Q2.pred1}, and the loss of this image is \ansbox{Q2.loss1}. On the whole training
+set the starting weights give the mean loss $L=\ansbox{Q2.loss0}$ and \ansbox{Q2.errtr0} errors among the \ansref{Q1.ntr}
+images. For comparison, $\ln\ansref{Q2.K}=\ansref{Q2.lnK}$.
+
+the size of $W_1$ is $\ansref{Q2.N}\times\ansref{Q2.n}$, the size of $b_1$ is $\ansref{Q2.N}\times 1$, the size of $W_2$ is $\ansref{Q2.K}\times\ansref{Q2.N}$, the size of $b_2$ is $\ansref{Q2.K}\times 1$. thus, the total number of parameter is $\ansref{Q2.N}\times\ansref{Q2.n} +\ansref{Q2.N}
++\ansref{Q2.K}\times\ansref{Q2.N}
++\ansref{Q2.K}
+=\ansref{Q2.nparams}$. and digit $\ansref{Q2.pred1}$ has the largest score which is $\ansref{Q2.s3}$, and its probability is $\ansref{Q2.p3}$. because the true digit is $\ansref{Q2.true1}$, so the loss is calculated as $\ell=-\ln(p_{\ansref{Q2.true1}})
+=-\ln(\ansref{Q2.p3})
+\approx\ansref{Q2.loss1}$.
+
+Because there are $\ansref{Q2.K}$ classes so it is $1/\ansref{Q2.K}$ for every class, so the cross entropy loss is $-\ln(1/\ansref{Q2.K})=\ln\ansref{Q2.K}
+\approx\ansref{Q2.lnK}$ and set it as a baseline to do comparison. the starting loss $L=\ansref{Q2.loss0}$ is higher than the baseline, and the starting error are $\ansref{Q2.errtr0}$ out of $\ansref{Q1.ntr}$ images. thus, all those results indicate that neural network performs terrible at classify before training, so its bias and weights need to be optimized 
+to improve the results. 
+% ======================================================================================= Q3
+\section{Backpropagation and its check (Q3)}
+The gradient of the mean loss $L$ over the $m$ training images is computed by backpropagation on the whole batch
+(Corollary 22.3), with $P$ the matrix of probabilities and $Y$ the label matrix (one $1$ per row, in the column of the
+true class):
+\begin{align*}
+\Delta_2&=\tfrac1m(P-Y), & \nabla_{W_2}L&=\Delta_2^{\mathsf T}H, & \nabla_{\mathbf b_2}L&=\Delta_2^{\mathsf T}\mathbf 1,\\
+\Delta_1&=g'(Z_1)\odot(\Delta_2W_2), & \nabla_{W_1}L&=\Delta_1^{\mathsf T}X, & \nabla_{\mathbf b_1}L&=\Delta_1^{\mathsf T}\mathbf 1 .
+\end{align*}
+At the starting weights:
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+ & $\partial L/\partial w^{(2)}_{11}$ & $\partial L/\partial b^{(2)}_{1}$ & $\partial L/\partial w^{(1)}_{1,29}$ & $\partial L/\partial b^{(1)}_{1}$\\
+\midrule
+backpropagation & \ansref{Q3.gW2_11} & \ansref{Q3.gb2_1} & \ansref{Q3.gW1_1_29} & \ansref{Q3.gb1_1}\\
+\bottomrule
+\end{tabular}\\[5pt]
+$\|\nabla_{W_1}L\|_F=\ansbox{Q3.normgW1}$,\qquad $\|\nabla_{W_2}L\|_F=\ansbox{Q3.normgW2}$
+\end{center}
+The check: every one of the \ansref{Q2.nparams} weights in turn is changed by $+h$ and by $-h$ ($h=10^{-6}$), and the central
+difference $\bigl(L(\theta+h)-L(\theta-h)\bigr)/(2h)$ is compared with the entry of the gradient. For $w^{(2)}_{11}$ the
+central difference is \ansbox{Q3.num_W2_11}; the largest disagreement over all the weights is \ansref{Q3.maxdiff}.
+
+
+Every row of $\Delta_2$ represent the error signal for an image at the output layer.
+Every row of $\Delta_1$ represent the error signal for an image at the hidden layer. 
+the transposed matrix of lecture 22 appears at batch formula and corresponding to $\Delta_2 W_2$ 
+the reason why there are many zeros in $\Delta_1$, is that the derivative of ReLU is zero, no matter what it times would always be zero so some inactivated hidden neurons would not pass gradient signals backward.  
+
+
+
+
+yes the check already pass, because my maximum difference is \ansref{Q3.maxdiff} and it is smaller than the required tolerance which is $1\times10^{-6}$
+every time when calculate the parameter's gradient, need to calculate loss for twice, and need to do the forward pass to calculate loss. there are $\ansref{Q2.nparams}$ parameters, so forward pass is $2\times\ansref{Q2.nparams}=2250$ . According to Proposition 22.4, the backward sweep costs approximately\[
+\frac{2(1104)-1024}{1104}\approx1.07
+\] forward passes. thus, backpropagation
+needs $1+1.07=2.07$ forward passes in total to compute $\ansref{Q2.nparams}$ derivatives. the reason why we still need to run the check is that it can verify if the implementation of backpropagation is correct or not 
+
+% ======================================================================================= Q4
+\section{Training and the result (Q4)}
+Gradient descent (Lecture 9): starting from the same weights, $T=500$ times all the weights are changed at once,
+$\theta\leftarrow\theta-\alpha\nabla L(\theta)$, with the gradient of the mean training loss computed by backpropagation.
+Three step sizes $\alpha$ are compared.
+
+\begin{center}\small\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{l ccccc ccc}
+\toprule
+ & \multicolumn{4}{c}{training loss after $t$ steps} & steps where & \multicolumn{3}{c}{errors after $500$ steps}\\
+step $\alpha$ & $t=1$ & $10$ & $100$ & $500$ & the loss rose & training & validation & test\\
+\midrule
+$0.01$ & \ansref{Q4.a1_L1} & \ansref{Q4.a1_L10} & \ansref{Q4.a1_L100} & \ansref{Q4.a1_L500} & \ansref{Q4.a1_ups} & \ansref{Q4.a1_errtr} & \ansref{Q4.a1_errval} & \ansref{Q4.a1_errte}\\
+$1$    & \ansref{Q4.a2_L1} & \ansref{Q4.a2_L10} & \ansref{Q4.a2_L100} & \ansref{Q4.a2_L500} & \ansref{Q4.a2_ups} & \ansref{Q4.a2_errtr} & \ansref{Q4.a2_errval} & \ansref{Q4.a2_errte}\\
+$20$   & \ansref{Q4.a3_L1} & \ansref{Q4.a3_L10} & \ansref{Q4.a3_L100} & \ansref{Q4.a3_L500} & \ansref{Q4.a3_ups} & \ansref{Q4.a3_errtr} & \ansref{Q4.a3_errval} & \ansref{Q4.a3_errte}\\
+\bottomrule
+\end{tabular}\\[3pt]
+{The loss before the first step is \ansref{Q2.loss0} in all three runs.}
+\end{center}
+
+\begin{center}\figslot{fig_Q4_loss.png}{0.6}\\
+\small Figure 2. The mean training loss during the $500$ steps, for the three step sizes (logarithmic vertical axis).\end{center}
+
+Rule: the network with the fewest validation errors is chosen (tie: the smaller step). Chosen step
+$\alpha^{*}=\ansbox{Q4.astar}$.
+
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+model & training errors & validation errors & test errors (of \ansref{Q1.nte}) & test error, \%\\
+\midrule
+linear model of Project 1 & \ansref{Q1.lin_errtr} & \ansref{Q1.lin_errval} & \ansref{Q1.lin_errte} & \ansref{Q1.lin_pctte}\\
+network, $\alpha^{*}=\ansref{Q4.astar}$ & \ansref{Q4.errtr} & \ansref{Q4.errval} & \ansref{Q4.errte} & \ansref{Q4.pctte}\\
+\bottomrule
+\end{tabular}
+\end{center}
+Test errors of the linear model minus test errors of the network: \ansbox{Q4.diff}. The two models give different
+answers on \ansbox{Q4.ndiff} of the \ansref{Q1.nte} test images.
+
+For $\alpha=0.01$,the mean training loss decrease slowly from $\ansref{Q2.loss0}$ to $\ansref{Q4.a1_L500}$ after 500 steps because the step size is small, so it is too slow.
+For $\alpha=\ansref{Q4.astar}$, the mean training loss decrease quickly from $\ansref{Q2.loss0}$ to $\ansref{Q4.a2_L500}$ after 500 steps and it indicates the step size is proper and training is stable. 
+For $\alpha = 20$, the mean training loss increase from $\ansref{Q2.loss0}$  to $\ansref{Q4.a3_L1}$ after 1 step, and then it increase to $\ansref{Q4.a3_L500}$ after 500 steps. because the step size is too large so this run result in overshooting so it fails. 
+
+
+
+
+
+Answer each question in one short paragraph; support every claim with a number, a table or a figure of this report.
+\begin{enumerate}[leftmargin=*]
+
+\item because we want to choose the validation set with minimal validation errors so comparing $\alpha=0.01$ and $\alpha=1$and $\alpha=20$ corresponding validation errors, find out that when $\alpha = 1$, the errors are only $\ansref{Q4.errval}$, so i choose $\alpha^*=\ansref{Q4.astar}$
+the reason why i don't use training loss is that training loss can only indicate the performance of model on dataset it already learned not the dataset it never seen before, so it cannot guarantee the model can perform well in dataset that it never learned before. 
+i don't use test set because it suppose to be independent from model selection and training, so it can provide the fair evaluation. \\
+
+
+
+
+
+
+\item for linear model, the error rate is approximately equal to \[
+\frac{\ansref{Q1.lin_errte}}{\ansref{Q1.nte}}
+\times100\%\approx5.69\%.
+\]
+for neural network, the error rate is approximately equal to \[
+\frac{\ansref{Q4.errte}}{\ansref{Q1.nte}}
+\times100\%\approx4.24\%.
+\]
+thus, the percentage difference is $5.69-4.24=1.45$, so the neural network performs better on this test set. however, the size of this test is only $\ansref{Q1.nte}$ images so I'm not sure if the neural work would always perform better than linear model. \\
+
+
+
+
+
+\item the choosing of final model is $\alpha =1$, on training dataset which includes $\ansref{Q1.ntr}$ images, it makes no errors and the error rate is 0 percent. on validation dataset, which includes $\ansref{Q1.nval}$ images, it makes $\ansref{Q4.errval}$ errors and the error rate is 2.24 percent. on test dataset, which includes $\ansref{Q1.nte}$ images, it makes $\ansref{Q4.errte}$ errors and the error rate is 4.24 percent. the gap shows that the networks perform better on the dataset it already seen compared to the dataset it never seen before, and it also suggests some possible overfitting. however, overall the test dataset accuracy is 95.76 percent so it is still pretty high. \\
+
+
+
+
+
+\item the difference between linear model and the network are nonlinear hidden layers and ReLU function, and because the network has ReLU so compared to linear model get constrained by linear structure, the network can learn many complex nonlinear relationship. however, compared to linear model can use least squares to solve problem, the neural network has to use backpropagation to calculate the gradient and use gradient descent to update the parameters so it requires extra computational cost 
+
+
+
+
+\end{enumerate}
+
+\end{document}
